@@ -110,7 +110,9 @@
     <script>
         const video = document.getElementById('video');
         const statusMsg = document.getElementById('statusMsg');
-        const streamUrl = 'https://redirector.rudo.video/hls-video/567ffde3fa319fadf3419efda25619456231dfea/latina/latina.smil/playlist.m3u8';
+        const proxy = 'https://corsproxy.io/?';
+const streamUrl = proxy + encodeURIComponent('https://redirector.rudo.video/hls-video/567ffde3fa319fadf3419efda25619456231dfea/latina/latina.smil/playlist.m3u8');
+
 
         if (Hls.isSupported()) {
             const hls = new Hls({
