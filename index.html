@@ -82,7 +82,6 @@
             line-height: 1.5;
         }
     </style>
-    <!-- Cargar hls.js desde CDN -->
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.21/dist/hls.min.js"></script>
 </head>
 <body>
@@ -92,7 +91,7 @@
 
         <div class="info-panel">
             <strong>URL:</strong>
-            <span id="streamUrl">https://redirector.rudo.video/hls-video/567ffde3fa319fadf3419efda25619456231dfea/latina/latina.smil/playlist.m3u8</span>
+            <span id="streamUrl">Cargando...</span>
         </div>
 
         <div class="video-container">
@@ -102,17 +101,24 @@
         <div id="statusMsg" class="status loading">🔄 Cargando transmisión...</div>
 
         <p class="note">
-            ⚠️ Nota: Si el video no carga, puede deberse a restricciones de CORS del servidor de origen.<br>
-            En ese caso, el archivo funcionará correctamente al alojarlo en un servidor web con proxy o dominio autorizado.
+            ⚠️ Nota: Usando proxy CORS para acceso a la transmisión.<br>
+            Si el enlace caduca o cambia, actualiza la URL en el código.
         </p>
     </div>
 
     <script>
         const video = document.getElementById('video');
         const statusMsg = document.getElementById('statusMsg');
+        
+        // URL original del stream
+        const originalUrl = 'https://redirector.rudo.video/hls-video/567ffde3fa319fadf3419efda25619456231dfea/latina/latina.smil/playlist.m3u8';
+        
+        // Proxy CORS para evitar restricciones del navegador
         const proxy = 'https://corsproxy.io/?';
-const streamUrl = proxy + encodeURIComponent('https://redirector.rudo.video/hls-video/567ffde3fa319fadf3419efda25619456231dfea/latina/latina.smil/playlist.m3u8');
-
+        const streamUrl = proxy + encodeURIComponent(originalUrl);
+        
+        // Mostrar URL en pantalla
+        document.getElementById('streamUrl').textContent = streamUrl;
 
         if (Hls.isSupported()) {
             const hls = new Hls({
@@ -127,26 +133,28 @@ const streamUrl = proxy + encodeURIComponent('https://redirector.rudo.video/hls-
             hls.on(Hls.Events.MANIFEST_PARSED, () => {
                 statusMsg.textContent = '✅ Transmisión cargada — Reproduciendo';
                 statusMsg.className = 'status ready';
-                video.play().catch(e => console.log('Autoplay bloqueado por el navegador:', e));
+                video.play().catch(e => {
+                    statusMsg.textContent = '⚠️ Listo — haz clic en reproducir';
+                    console.log('Autoplay bloqueado por el navegador:', e);
+                });
             });
 
             hls.on(Hls.Events.ERROR, (event, data) => {
                 if (data.fatal) {
                     statusMsg.textContent = `❌ Error: ${data.type} — ${data.details}`;
                     statusMsg.className = 'status error';
-                    if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-                        console.error('Error de red — posible restricción CORS o enlace caducado');
-                    }
+                    console.error('Error HLS:', data);
                 }
             });
 
         } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-            // Soporte nativo para Safari / iOS
             video.src = streamUrl;
             video.addEventListener('loadedmetadata', () => {
                 statusMsg.textContent = '✅ Transmisión cargada (modo nativo)';
                 statusMsg.className = 'status ready';
-                video.play().catch(e => console.log('Autoplay bloqueado:', e));
+                video.play().catch(e => {
+                    statusMsg.textContent = '⚠️ Listo — haz clic en reproducir';
+                });
             });
         } else {
             statusMsg.textContent = '❌ Tu navegador no soporta reproducción HLS';
