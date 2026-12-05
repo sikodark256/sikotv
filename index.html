@@ -1,37 +1,146 @@
-<script>
-    const video = document.getElementById('video');
-    const statusMsg = document.getElementById('statusMsg');
-    
-    // SIN proxy — prueba directa
-    const streamUrl = 'https://redirector.rudo.video/hls-video/567ffde3fa319fadf3419efda25619456231dfea/latina/latina.smil/playlist.m3u8';
-    
-    document.getElementById('streamUrl').textContent = streamUrl;
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reproductor HLS - Latina</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
 
-    if (Hls.isSupported()) {
-        const hls = new Hls({
-            debug: true, // Activamos debug para ver detalles en consola
-            enableWorker: true,
-            lowLatencyMode: true
-        });
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: #fff;
+        }
 
-        hls.loadSource(streamUrl);
-        hls.attachMedia(video);
+        h1 {
+            margin-bottom: 25px;
+            font-size: 1.8rem;
+            text-align: center;
+        }
 
-        hls.on(Hls.Events.MANIFEST_PARSED, () => {
-            statusMsg.textContent = '✅ Transmisión cargada — Reproduciendo';
-            statusMsg.className = 'status ready';
-            video.play().catch(e => {
-                statusMsg.textContent = '⚠️ Haz clic en reproducir';
+        .player-wrapper {
+            width: 100%;
+            max-width: 900px;
+            background: #0f0f23;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        video {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .info-panel {
+            background: rgba(255,255,255,0.05);
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 0.8rem;
+            word-break: break-all;
+            color: #a0a0c0;
+        }
+
+        .status {
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-weight: 500;
+            margin-top: 10px;
+        }
+
+        .status.loading { background: #2a2a5e; color: #e0e0ff; }
+        .status.ready   { background: #1e4620; color: #c9ffca; }
+        .status.error   { background: #4d1a1a; color: #ffc9c9; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.21/dist/hls.min.js"></script>
+</head>
+<body>
+
+    <div class="player-wrapper">
+        <h1>📺 Reproductor — Latina</h1>
+
+        <div class="info-panel">
+            <strong>Conectando con:</strong><br>
+            <span id="streamUrl">Cargando...</span>
+        </div>
+
+        <div class="video-container">
+            <video id="video" controls autoplay playsinline crossorigin="anonymous"></video>
+        </div>
+
+        <div id="statusMsg" class="status loading">🔄 Conectando con la transmisión...</div>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const statusMsg = document.getElementById('statusMsg');
+        
+        // ✅ Usa la URL que SÍ funciona directamente
+        const streamUrl = 'https://jireh-9-hls-video-us-isp.dps.live/hls-video/567ffde3fa319fadf3419efda25619456231dfea/latina/latina.smil/playlist.m3u8';
+        
+        document.getElementById('streamUrl').textContent = streamUrl;
+
+        if (Hls.isSupported()) {
+            const hls = new Hls({
+                debug: false,
+                enableWorker: true,
+                lowLatencyMode: true
             });
-        });
 
-        hls.on(Hls.Events.ERROR, (event, data) => {
-            console.error('Detalles del error:', data);
-            if (data.fatal) {
-                statusMsg.textContent = `❌ ${data.type}: ${data.details}`;
-                statusMsg.className = 'status error';
-            }
-        });
-    }
-    // ... resto igual
-</script>
+            hls.loadSource(streamUrl);
+            hls.attachMedia(video);
+
+            hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                statusMsg.textContent = '✅ ¡En vivo! — Latina';
+                statusMsg.className = 'status ready';
+                video.play().catch(() => {
+                    statusMsg.textContent = '✅ ¡Listo! — Haz clic en reproducir ▶';
+                });
+            });
+
+            hls.on(Hls.Events.ERROR, (event, data) => {
+                if (data.fatal) {
+                    statusMsg.textContent = '❌ Error — Intenta recargar la página';
+                    statusMsg.className = 'status error';
+                }
+            });
+
+        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            video.src = streamUrl;
+            video.addEventListener('loadedmetadata', () => {
+                statusMsg.textContent = '✅ ¡En vivo! — Latina';
+                statusMsg.className = 'status ready';
+                video.play().catch(() => {
+                    statusMsg.textContent = '✅ ¡Listo! — Haz clic en reproducir ▶';
+                });
+            });
+        } else {
+            statusMsg.textContent = '❌ Tu navegador no soporta video en vivo';
+            statusMsg.className = 'status error';
+        }
+    </script>
+
+</body>
+</html>
