@@ -110,13 +110,14 @@
         const video = document.getElementById('video');
         const statusMsg = document.getElementById('statusMsg');
         
-        // URL original del stream
-        const originalUrl = 'https://redirector.rudo.video/hls-video/567ffde3fa319fadf3419efda25619456231dfea/latina/latina.smil/playlist.m3u8';
-        
-        // Proxy CORS para evitar restricciones del navegador
-        const proxy = 'https://corsproxy.io/?';
-        const streamUrl = proxy + encodeURIComponent(originalUrl);
-        
+        <!-- Solo cambia estas líneas en la sección <script> -->
+// URL original del stream
+const originalUrl = 'https://redirector.rudo.video/hls-video/567ffde3fa319fadf3419efda25619456231dfea/latina/latina.smil/playlist.m3u8';
+
+// Usar otro proxy
+const proxy = 'https://api.allorigins.win/raw?url=';
+const streamUrl = proxy + encodeURIComponent(originalUrl);
+
         // Mostrar URL en pantalla
         document.getElementById('streamUrl').textContent = streamUrl;
 
