@@ -3,144 +3,118 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reproductor HLS - Latina</title>
+    <title>📺 Latina EN VIVO</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-
-        body {
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            color: #fff;
-        }
-
-        h1 {
-            margin-bottom: 25px;
-            font-size: 1.8rem;
-            text-align: center;
-        }
-
-        .player-wrapper {
-            width: 100%;
-            max-width: 900px;
-            background: #0f0f23;
-            border-radius: 12px;
-            padding: 25px;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
-        }
-
-        .video-container {
-            position: relative;
-            width: 100%;
-            background: #000;
-            border-radius: 8px;
-            overflow: hidden;
-            margin-bottom: 20px;
-        }
-
-        video {
-            width: 100%;
-            height: auto;
-            display: block;
-        }
-
-        .info-panel {
-            background: rgba(255,255,255,0.05);
-            padding: 15px;
-            border-radius: 6px;
-            margin-bottom: 15px;
-            font-size: 0.8rem;
-            word-break: break-all;
-            color: #a0a0c0;
-        }
-
-        .status {
-            padding: 10px 15px;
-            border-radius: 6px;
-            font-weight: 500;
-            margin-top: 10px;
-        }
-
-        .status.loading { background: #2a2a5e; color: #e0e0ff; }
-        .status.ready   { background: #1e4620; color: #c9ffca; }
-        .status.error   { background: #4d1a1a; color: #ffc9c9; }
+        * {margin:0; padding:0; box-sizing:border-box; font-family:Arial,sans-serif;}
+        body {background:#000; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; padding:20px; color:#fff;}
+        h1 {margin-bottom:20px; font-size:1.5rem; color:#e50914;}
+        .container {width:100%; max-width:850px; background:#111; padding:20px; border-radius:8px; box-shadow:0 0 20px rgba(0,0,0,0.5);}
+        video {width:100%; background:#000; border-radius:4px;}
+        .estado {margin-top:15px; padding:12px; border-radius:4px; font-weight:bold; text-align:center;}
+        .conectando {background:#1a1a3a; color:#aaa;}
+        .ok {background:#1a3a1a; color:#4ade80;}
+        .error {background:#3a1a1a; color:#f87171;}
+        .info {margin-top:10px; font-size:0.85rem; color:#888; text-align:center; line-height:1.5;}
+        button {margin-top:15px; padding:10px 20px; background:#e50914; color:#fff; border:none; border-radius:4px; font-size:1rem; cursor:pointer;}
+        button:hover {background:#c00812;}
     </style>
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.21/dist/hls.min.js"></script>
 </head>
 <body>
-
-    <div class="player-wrapper">
-        <h1>📺 Reproductor — Latina</h1>
-
-        <div class="info-panel">
-            <strong>Conectando con:</strong><br>
-            <span id="streamUrl">Cargando...</span>
+    <div class="container">
+        <h1>📺 Latina EN VIVO</h1>
+        <video id="reproductor" controls playsinline></video>
+        <div id="estado" class="estado conectando">🔄 Intentando conectar...</div>
+        <div style="text-align:center;">
+            <button onclick="recargar()">🔄 Recargar / Intentar otra vez</button>
         </div>
-
-        <div class="video-container">
-            <video id="video" controls autoplay playsinline crossorigin="anonymous"></video>
+        <div class="info">
+            💡 Si no funciona en Chrome / Edge, prueba con <strong>Firefox</strong> — tiene políticas de seguridad más flexibles.<br>
+            Si tampoco ahí funciona, abre el enlace directamente en <strong>VLC Media Player</strong>.
         </div>
-
-        <div id="statusMsg" class="status loading">🔄 Conectando con la transmisión...</div>
     </div>
 
     <script>
-        const video = document.getElementById('video');
-        const statusMsg = document.getElementById('statusMsg');
+        const video = document.getElementById('reproductor');
+        const estado = document.getElementById('estado');
         
-        // ✅ Usa la URL que SÍ funciona directamente
-        const streamUrl = 'https://jireh-9-hls-video-us-isp.dps.live/hls-video/567ffde3fa319fadf3419efda25619456231dfea/latina/latina.smil/playlist.m3u8';
-        
-        document.getElementById('streamUrl').textContent = streamUrl;
+        // Prueba AMBAS URLs automáticamente
+        const urls = [
+            'https://jireh-9-hls-video-us-isp.dps.live/hls-video/567ffde3fa319fadf3419efda25619456231dfea/latina/latina.smil/playlist.m3u8',
+            'https://redirector.rudo.video/hls-video/567ffde3fa319fadf3419efda25619456231dfea/latina/latina.smil/playlist.m3u8'
+        ];
+        let urlActual = 0;
+        let hls = null;
 
-        if (Hls.isSupported()) {
-            const hls = new Hls({
-                debug: false,
-                enableWorker: true,
-                lowLatencyMode: true
-            });
+        function intentarConectar() {
+            if (hls) hls.destroy();
+            
+            const url = urls[urlActual];
+            estado.textContent = `🔄 Probando fuente ${urlActual + 1}/${urls.length}...`;
+            estado.className = 'estado conectando';
 
-            hls.loadSource(streamUrl);
-            hls.attachMedia(video);
-
-            hls.on(Hls.Events.MANIFEST_PARSED, () => {
-                statusMsg.textContent = '✅ ¡En vivo! — Latina';
-                statusMsg.className = 'status ready';
-                video.play().catch(() => {
-                    statusMsg.textContent = '✅ ¡Listo! — Haz clic en reproducir ▶';
+            if (Hls.isSupported()) {
+                hls = new Hls({ 
+                    debug: false,
+                    enableWorker: false,
+                    xhrSetup: function(xhr) {
+                        xhr.withCredentials = false;
+                    }
                 });
-            });
+                
+                hls.loadSource(url);
+                hls.attachMedia(video);
 
-            hls.on(Hls.Events.ERROR, (event, data) => {
-                if (data.fatal) {
-                    statusMsg.textContent = '❌ Error — Intenta recargar la página';
-                    statusMsg.className = 'status error';
-                }
-            });
-
-        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-            video.src = streamUrl;
-            video.addEventListener('loadedmetadata', () => {
-                statusMsg.textContent = '✅ ¡En vivo! — Latina';
-                statusMsg.className = 'status ready';
-                video.play().catch(() => {
-                    statusMsg.textContent = '✅ ¡Listo! — Haz clic en reproducir ▶';
+                hls.on(Hls.Events.MANIFEST_PARSED, function() {
+                    estado.textContent = '✅ ¡EN VIVO! Reproduciendo Latina';
+                    estado.className = 'estado ok';
+                    video.play().catch(() => {
+                        estado.textContent = '✅ ¡Listo! Haz clic en ▶ para reproducir';
+                    });
                 });
-            });
-        } else {
-            statusMsg.textContent = '❌ Tu navegador no soporta video en vivo';
-            statusMsg.className = 'status error';
+
+                hls.on(Hls.Events.ERROR, function(event, data) {
+                    if (data.fatal) {
+                        console.error('Error fatal:', data);
+                        siguienteUrl();
+                    }
+                });
+
+            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                // Safari / iPhone
+                video.src = url;
+                video.addEventListener('loadedmetadata', function() {
+                    estado.textContent = '✅ ¡EN VIVO! Reproduciendo Latina';
+                    estado.className = 'estado ok';
+                    video.play().catch(() => {
+                        estado.textContent = '✅ ¡Listo! Haz clic en ▶ para reproducir';
+                    });
+                });
+                video.addEventListener('error', siguienteUrl);
+            } else {
+                estado.textContent = '❌ Tu navegador no soporta video en vivo';
+                estado.className = 'estado error';
+            }
         }
-    </script>
 
+        function siguienteUrl() {
+            urlActual++;
+            if (urlActual < urls.length) {
+                estado.textContent = `⚠️ Falló la fuente, intentando otra... (${urlActual + 1}/${urls.length})`;
+                setTimeout(intentarConectar, 800);
+            } else {
+                estado.textContent = '❌ No se pudo conectar. Usa Firefox o VLC Media Player';
+                estado.className = 'estado error';
+            }
+        }
+
+        function recargar() {
+            urlActual = 0;
+            intentarConectar();
+        }
+
+        // Iniciar
+        intentarConectar();
+    </script>
 </body>
 </html>
