@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>sikoradio tv — player + panel</title>
+<meta name="description" content="Sikodark Radio: web principal y panel del DJ en pantalla dividida con un botón.">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#000; --card:#141419; --border:rgba(255,255,255,.1);
+  --text:#f5f5f7; --muted:#96969f; --primary:#f59d3d;
+  --mono:'JetBrains Mono',monospace; --sans:'Montserrat',Arial,Helvetica,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);
+  display:flex;flex-direction:column;overflow:hidden}
+
+/* ===== Barra superior con el botón Programar música ===== */
+.dj-toolbar{flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+  gap:12px;padding:10px 14px;background:#0b0b0e;border-bottom:1px solid var(--border);z-index:10}
+#btnProgramar{display:inline-flex;align-items:center;gap:9px;border:1px solid rgba(245,157,61,.55);
+  background:#1c1a15;color:var(--primary);border-radius:999px;padding:10px 20px;
+  font-family:var(--sans);font-weight:800;font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;
+  cursor:pointer;transition:background .15s,color .15s,transform .12s}
+#btnProgramar:hover{background:#2b2415}
+#btnProgramar.activo{background:var(--primary);color:#191307;border-color:var(--primary)}
+#btnProgramar:active{transform:scale(.96)}
+#btnProgramar .ico{font-size:15px;line-height:1}
+
+/* ===== Zona dividida ===== */
+.stage{flex:1;min-height:0;position:relative;background:var(--bg)}
+.frame{width:100%;height:100%;border:0;display:block;background:#0b0c10}
+#webPanel{display:none}
+
+/* Divisor entre las dos webs (lleva el botón que separa la pantalla) */
+.divider{display:none}
+body.panel-open .stage{display:grid;grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr)}
+body.panel-open #webPanel{display:block}
+body.panel-open .divider{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;background:#0b0b0e;border-left:1px solid var(--border);border-right:1px solid var(--border)}
+#btnSplit{width:40px;height:40px;border-radius:50%;border:1px solid rgba(245,157,61,.55);
+  background:#1c1a15;color:var(--primary);cursor:pointer;display:grid;place-items:center;
+  font-size:17px;line-height:1;padding:0}
+#btnSplit:hover{background:#2b2415}
+#btnSplit:active{transform:scale(.92)}
+.divider .lbl{font:800 9px var(--mono);color:var(--muted);writing-mode:vertical-rl;
+  text-transform:uppercase;letter-spacing:.16em}
+
+/* Celular: una arriba, otra abajo, divisor en el medio */
+@media(max-width:979.98px){
+  body.panel-open .stage{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 52px minmax(0,1fr)}
+  body.panel-open .divider{flex-direction:row;border-left:0;border-right:0;
+    border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+  .divider .lbl{writing-mode:horizontal-tb}
+}
+</style>
+</head>
+<body>
+
+<header class="dj-toolbar">
+  <button id="btnProgramar" aria-expanded="false" aria-controls="stage">
+    <span class="ico">🎛</span><span id="btnTxt">Programar música</span>
+  </button>
+</header>
+
+<main class="stage" id="stage">
+  <!-- Web principal (player en directo) -->
+  <iframe id="webMain" class="frame" title="Sikodark Radio — web principal"
+          src="https://sikodark256.github.io/RADIOFUL/"></iframe>
+
+  <!-- Divisor con el botón que separa/unifica las dos webs -->
+  <div class="divider" id="divider">
+    <button id="btnSplit" title="Dividir / unir pantallas" aria-label="Dividir pantalla entre player y panel">⇋</button>
+    <span class="lbl">programar</span>
+  </div>
+
+  <!-- Panel del DJ (se carga recién al abrir para no gastar recursos) -->
+  <iframe id="webPanel" class="frame" title="Panel del DJ — programación en vivo" loading="lazy"></iframe>
+</main>
+
+<script>
+/* ===== Vista dividida: web principal + panel del DJ =====
+   - Cerrado: se ve solamente la web principal (el player sigue su curso).
+   - Abierto: la pantalla se divide en dos; a la izquierda la web principal,
+     a la derecha el panel del DJ. El botón de la barra y el botón del divisor
+     hacen la misma acción. El panel se carga la primera vez que lo abrís. */
+(function(){
+  var MAIN_URL  = "https://sikodark256.github.io/RADIOFUL/";
+  var PANEL_URL = "https://sikodark256.github.io/RADIOFUL/panel.html";
+
+  var btn       = document.getElementById("btnProgramar");
+  var btnTxt    = document.getElementById("btnTxt");
+  var btnSplit  = document.getElementById("btnSplit");
+  var panel     = document.getElementById("webPanel");
+  var cargado   = false;
+
+  function alternar(abrir){
+    var objetivo = (typeof abrir === "boolean") ? abrir
+                 : !document.body.classList.contains("panel-open");
+    document.body.classList.toggle("panel-open", objetivo);
+    btn.classList.toggle("activo", objetivo);
+    btn.setAttribute("aria-expanded", objetivo ? "true" : "false");
+    btnTxt.textContent = objetivo ? "Cerrar programación" : "Programar música";
+    btnSplit.textContent = objetivo ? "⇇" : "⇋";
+    if (objetivo && !cargado){
+      cargado = true;
+      panel.src = PANEL_URL;
+    }
+  }
+
+  btn.addEventListener("click", function(){ alternar(); });
+  btnSplit.addEventListener("click", function(){ alternar(); });
+})();
+</script>
+</body>
+</html>
